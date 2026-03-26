@@ -1,0 +1,42 @@
+# One-shot Job that forms the cluster once all 6 pods are ready.
+# Equivalent to the cluster-init service in docker-compose.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cluster-init
+spec:
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: cluster-init
+          image: redis:latest
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for all 6 Redis pods to become ready..."
+              for i in 0 1 2 3 4 5; do
+                until redis-cli -h redis-${i}.redis.default.svc.cluster.local ping 2>/dev/null | grep -q PONG; do
+                  echo "  waiting for redis-${i}..."
+                  sleep 2
+                done
+              done
+              # Check if the cluster is already formed.
+              NODES=$(redis-cli -h redis-0.redis.default.svc.cluster.local CLUSTER INFO | grep cluster_known_nodes | tr -d '[:space:]')
+              if [ "$NODES" != "cluster_known_nodes:1" ]; then
+                echo "Cluster already exists. Skipping creation."
+                exit 0
+              fi
+
+              echo "Creating cluster..."
+              redis-cli --cluster create \
+                redis-0.redis.default.svc.cluster.local:6379 \
+                redis-1.redis.default.svc.cluster.local:6379 \
+                redis-2.redis.default.svc.cluster.local:6379 \
+                redis-3.redis.default.svc.cluster.local:6379 \
+                redis-4.redis.default.svc.cluster.local:6379 \
+                redis-5.redis.default.svc.cluster.local:6379 \
+                --cluster-replicas 1 \
+                --cluster-yes

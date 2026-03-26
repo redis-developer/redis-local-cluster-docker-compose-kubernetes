@@ -1,0 +1,12 @@
+{
+  "name": "redis-cluster-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start:docker": "node --env-file=.env.docker index.js",
+    "start:k8s": "node --env-file=.env.k8s index.js"
+  },
+  "dependencies": {
+    "redis": "^5.11.0"
+  }
+}

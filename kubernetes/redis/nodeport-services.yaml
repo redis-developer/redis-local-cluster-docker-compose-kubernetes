@@ -1,0 +1,86 @@
+# One NodePort Service per pod so the host machine can reach each
+# Redis node individually (required for nodeAddressMap in the app).
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-0-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-0
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-1-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-1
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30002
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-2-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-2
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30003
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-3-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-3
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30004
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-4-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-4
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30005
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-5-np
+spec:
+  type: NodePort
+  selector:
+    app: redis
+    statefulset.kubernetes.io/pod-name: redis-5
+  ports:
+    - port: 6379
+      targetPort: 6379
+      nodePort: 30006
+

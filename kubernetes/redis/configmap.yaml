@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-startup
+data:
+  start.sh: |
+    #!/bin/sh
+    set -e
+
+    # Extract the pod ordinal from the hostname (e.g. redis-3 → 3).
+    ORDINAL=${HOSTNAME##*-}
+
+    # Map pod ordinals to simulated machine names, two pods per machine.
+    case $ORDINAL in
+      0|1) MACHINE="alfa"   ;;
+      2|3) MACHINE="bravo"  ;;
+      4|5) MACHINE="charlie";;
+    esac
+
+    # The full DNS name other pods (and the host, via NodePort) will use.
+    ANNOUNCE_HOSTNAME="${HOSTNAME}.redis.default.svc.cluster.local"
+
+    # Fix stale IPs in nodes.conf after pod restarts. Pod IPs change but
+    # the hostnames are stable, so we resolve each one and update the file.
+    if [ -f /data/nodes.conf ]; then
+      for i in 0 1 2 3 4 5; do
+        PEER="redis-${i}.redis.default.svc.cluster.local"
+        until NEW_IP=$(getent hosts "$PEER" | awk '{print $1}') && [ -n "$NEW_IP" ]; do
+          sleep 1
+        done
+        sed -i "s/[0-9.]*:6379@16379,${PEER}/${NEW_IP}:6379@16379,${PEER}/g" /data/nodes.conf
+      done
+    fi
+
+    exec /usr/local/bin/docker-entrypoint.sh redis-server \
+      --cluster-enabled yes \
+      --cluster-announce-hostname "$ANNOUNCE_HOSTNAME" \
+      --cluster-announce-human-nodename "redis-${MACHINE}" \
+      --cluster-preferred-endpoint-type hostname \
+      --protected-mode no

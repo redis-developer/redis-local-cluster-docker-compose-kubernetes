@@ -1,0 +1,126 @@
+x-redis-common: &redis-common
+  image: redis:latest
+  restart: unless-stopped
+  networks:
+    - redis-cluster
+  healthcheck:
+    test: ['CMD', 'redis-cli', '-p', '6379', 'ping']
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+services:
+  # Simulated machine: alfa
+  redis-alfa-1:
+    <<: *redis-common
+    hostname: redis-alfa-1
+    ports: ['7001:6379']
+    volumes: ['redis-alfa-1-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-alfa-1
+      --cluster-announce-human-nodename redis-alfa
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  redis-alfa-2:
+    <<: *redis-common
+    hostname: redis-alfa-2
+    ports: ['7002:6379']
+    volumes: ['redis-alfa-2-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-alfa-2
+      --cluster-announce-human-nodename redis-alfa
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  # Simulated machine: bravo
+  redis-bravo-1:
+    <<: *redis-common
+    hostname: redis-bravo-1
+    ports: ['7003:6379']
+    volumes: ['redis-bravo-1-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-bravo-1
+      --cluster-announce-human-nodename redis-bravo
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  redis-bravo-2:
+    <<: *redis-common
+    hostname: redis-bravo-2
+    ports: ['7004:6379']
+    volumes: ['redis-bravo-2-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-bravo-2
+      --cluster-announce-human-nodename redis-bravo
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  # Simulated machine: charlie
+  redis-charlie-1:
+    <<: *redis-common
+    hostname: redis-charlie-1
+    ports: ['7005:6379']
+    volumes: ['redis-charlie-1-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-charlie-1
+      --cluster-announce-human-nodename redis-charlie
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  redis-charlie-2:
+    <<: *redis-common
+    hostname: redis-charlie-2
+    ports: ['7006:6379']
+    volumes: ['redis-charlie-2-data:/data']
+    command: >-
+      redis-server
+      --cluster-enabled yes
+      --cluster-announce-hostname redis-charlie-2
+      --cluster-announce-human-nodename redis-charlie
+      --cluster-preferred-endpoint-type hostname
+      --protected-mode no
+
+  cluster-init:
+    image: redis:latest
+    restart: 'no'
+    networks:
+      - redis-cluster
+    depends_on:
+      redis-alfa-1: { condition: service_healthy }
+      redis-alfa-2: { condition: service_healthy }
+      redis-bravo-1: { condition: service_healthy }
+      redis-bravo-2: { condition: service_healthy }
+      redis-charlie-1: { condition: service_healthy }
+      redis-charlie-2: { condition: service_healthy }
+    command: >-
+      redis-cli
+      --cluster create
+      redis-alfa-1:6379 redis-alfa-2:6379
+      redis-bravo-1:6379 redis-bravo-2:6379
+      redis-charlie-1:6379 redis-charlie-2:6379
+      --cluster-replicas 1
+      --cluster-yes
+
+networks:
+  redis-cluster:
+    driver: bridge
+
+volumes:
+  redis-alfa-1-data:
+  redis-alfa-2-data:
+  redis-bravo-1-data:
+  redis-bravo-2-data:
+  redis-charlie-1-data:
+  redis-charlie-2-data:
